@@ -10,6 +10,10 @@ interface AIAdvisorProps {
 const AIAdvisor: React.FC<AIAdvisorProps> = ({ insight, loading }) => {
   const current7DayForecast = insight?.forecast || 0;
   const isEliteEfficiency = (insight?.breakdown?.energy || 0) < 5;
+<<<<<<< HEAD
+=======
+  const clusterLabel = insight?.clusterLabel || 'Unknown';
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 
   const savingsData = [
     { name: 'Current', value: current7DayForecast, color: '#94a3b8' },
@@ -41,6 +45,16 @@ const AIAdvisor: React.FC<AIAdvisorProps> = ({ insight, loading }) => {
               <i className="fa-solid fa-crown mr-2"></i> Peak Regional Efficiency
             </div>
           )}
+<<<<<<< HEAD
+=======
+          {!loading && insight && (
+            <div className="mt-3 flex items-center justify-center">
+              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white">
+                Cluster: {clusterLabel}
+              </span>
+            </div>
+          )}
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
           <p className="text-sm text-slate-500 dark:text-slate-300 font-medium leading-relaxed mt-4 px-4">
             {loading ? "EcoPulse AI is synthesizing localized patterns..." : 
              isEliteEfficiency ? "Excellent. Your current consumption is already at the peak sustainable tier for your region." :

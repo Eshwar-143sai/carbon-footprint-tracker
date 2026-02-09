@@ -92,6 +92,10 @@ export interface AIInsight {
     carbonTrend: 'increasing' | 'stable' | 'decreasing';
   };
   mlConfidence?: number;
+<<<<<<< HEAD
+=======
+  clusterLabel?: string;
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 }
 
 export interface EmissionFactor {

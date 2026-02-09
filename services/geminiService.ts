@@ -216,9 +216,23 @@ CRITICAL: Factor MUST be 0.01-0.50 (NO negatives). Return JSON with factor, conf
   }
 };
 
+<<<<<<< HEAD
 export const getAIAnalytics = async (
   trips: Trip[],
   bills: UtilityBill[]
+=======
+export interface MLOverrides {
+  forecast7Day?: number;
+  dailyForecast?: { day: string; value: number }[];
+  clusterLabel?: string;
+  methodLabel?: string;
+}
+
+export const getAIAnalytics = async (
+  trips: Trip[],
+  bills: UtilityBill[],
+  overrides: MLOverrides = {}
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 ): Promise<AIInsight> => {
   const now = new Date();
   const last30Days = trips.filter((t) => {
@@ -258,14 +272,31 @@ export const getAIAnalytics = async (
   }
 
   const energyForecast = dailyEnergy * 7;
+<<<<<<< HEAD
   const totalForecast = travelForecast + energyForecast;
+=======
+  let totalForecast = travelForecast + energyForecast;
+
+  if (typeof overrides.forecast7Day === "number" && Number.isFinite(overrides.forecast7Day)) {
+    totalForecast = Math.max(overrides.forecast7Day, 0);
+    travelForecast = Math.max(totalForecast - energyForecast, 0);
+  }
+
+  if (overrides.methodLabel) {
+    method = overrides.methodLabel;
+  }
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
   const optimizedWeekly = totalForecast * 0.8;
 
   const avgDailyTravel = travelForecast / 7;
   const avgDailyEnergy = dailyEnergy;
   const totalDaily = avgDailyTravel + avgDailyEnergy;
 
+<<<<<<< HEAD
   const cluster = assignCluster(avgDailyTravel, avgDailyEnergy);
+=======
+  const cluster = overrides.clusterLabel || assignCluster(avgDailyTravel, avgDailyEnergy);
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
   const patterns = minePatterns(trips);
   const anomalies = detectAnomalies(avgDailyTravel, avgDailyEnergy, trend.direction);
 
@@ -442,6 +473,7 @@ Return JSON with a "recommendations" array of exactly 3 strings.`;
       travel: Number(avgDailyTravel.toFixed(2)),
       energy: Number(avgDailyEnergy.toFixed(2)),
     },
+<<<<<<< HEAD
     dailyForecast: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
       (day, idx) => {
         let value = totalForecast / 7;
@@ -454,6 +486,25 @@ Return JSON with a "recommendations" array of exactly 3 strings.`;
         return { day, value: Number(value.toFixed(1)) };
       }
     ),
+=======
+    clusterLabel: cluster,
+    dailyForecast:
+      overrides.dailyForecast && overrides.dailyForecast.length === 7
+        ? overrides.dailyForecast.map((entry) => ({
+            day: entry.day,
+            value: Number(entry.value.toFixed(1)),
+          }))
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, idx) => {
+            let value = totalForecast / 7;
+            if (seasonal.hasPattern) {
+              const isWeekend = idx >= 5;
+              value = isWeekend
+                ? seasonal.weekendAvg + dailyEnergy
+                : seasonal.weekdayAvg + dailyEnergy;
+            }
+            return { day, value: Number(value.toFixed(1)) };
+          }),
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
     patterns: {
       peakTravelDays: patterns.peakDays,
       averageDailyDistance:

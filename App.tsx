@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useState, useEffect } from 'react';
+=======
+import React, { useState, useEffect, useRef } from 'react';
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 import Auth from './components/Auth';
 import Dashboard from './components/Dashboard';
 import Tracker from './components/Tracker';
@@ -8,6 +12,11 @@ import Profile from './components/Profile';
 import Navigation from './components/Navigation';
 import { cloud } from './services/cloudService';
 import { getAIAnalytics } from './services/geminiService';
+<<<<<<< HEAD
+=======
+import { mlService } from './services/mlService';
+import { isSupabaseConfigured } from './services/supabaseClient';
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 import { Trip, UtilityBill, UserProfile, AIInsight, CustomVehicle, VehicleType, LeaderboardEntry } from './services/types';
 
 function App() {
@@ -32,6 +41,74 @@ function App() {
   });
   const [availableVehicles, setAvailableVehicles] = useState<VehicleType[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+<<<<<<< HEAD
+=======
+  const mlSyncPromise = useRef<Promise<void> | null>(null);
+
+  const getMlTripCountKey = (userId: string) => `ml_trip_count_${userId}`;
+  const getMlBillCountKey = (userId: string) => `ml_bill_count_${userId}`;
+
+  const readMlCount = (key: string) => {
+    try {
+      return Number(localStorage.getItem(key) || 0);
+    } catch (error) {
+      console.warn('Unable to read ML sync count:', error);
+      return 0;
+    }
+  };
+
+  const updateMlCounts = (userId: string, tripCount: number, billCount: number) => {
+    try {
+      localStorage.setItem(getMlTripCountKey(userId), String(tripCount));
+      localStorage.setItem(getMlBillCountKey(userId), String(billCount));
+    } catch (error) {
+      console.warn('Unable to persist ML sync counts:', error);
+    }
+  };
+
+  const syncMlData = async (userId: string, tripsToSync: Trip[], billsToSync: UtilityBill[]) => {
+    if (mlSyncPromise.current) {
+      return mlSyncPromise.current;
+    }
+
+    const run = (async () => {
+      const storedTripCount = readMlCount(getMlTripCountKey(userId));
+      const storedBillCount = readMlCount(getMlBillCountKey(userId));
+
+      if (tripsToSync.length > storedTripCount) {
+        const delta = tripsToSync.length - storedTripCount;
+        const newTrips = tripsToSync.slice(0, delta).slice().reverse();
+        for (const trip of newTrips) {
+          await mlService.addTrip(userId, trip);
+        }
+      } else if (tripsToSync.length < storedTripCount) {
+        updateMlCounts(userId, tripsToSync.length, storedBillCount);
+      }
+
+      if (billsToSync.length > storedBillCount) {
+        const delta = billsToSync.length - storedBillCount;
+        const newBills = billsToSync.slice(0, delta).slice().reverse();
+        for (const bill of newBills) {
+          await mlService.addBill(userId, bill);
+        }
+      } else if (billsToSync.length < storedBillCount) {
+        updateMlCounts(userId, tripsToSync.length, billsToSync.length);
+      }
+
+      updateMlCounts(userId, tripsToSync.length, billsToSync.length);
+    })();
+
+    mlSyncPromise.current = run;
+
+    try {
+      await run;
+    } catch (error) {
+      console.warn('ML sync failed:', error);
+    } finally {
+      mlSyncPromise.current = null;
+    }
+  };
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
 
   const refreshLeaderboard = async (userId: string) => {
     try {
@@ -48,6 +125,13 @@ function App() {
   useEffect(() => {
     const restore = async () => {
       try {
+<<<<<<< HEAD
+=======
+        if (!isSupabaseConfigured) {
+          setAuthReady(true);
+          return;
+        }
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
         const sessionUser = await cloud.getSessionUser();
         if (sessionUser) {
           const { profile } = await cloud.fetchUserData(sessionUser.id);
@@ -65,6 +149,10 @@ function App() {
   // Load user data on login
   useEffect(() => {
     if (!currentUser) return;
+<<<<<<< HEAD
+=======
+    if (!isSupabaseConfigured) return;
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
     const load = async () => {
       try {
         const data = await cloud.fetchUserData(currentUser.id);
@@ -75,6 +163,10 @@ function App() {
           customVehicles: data.customVehicles
         });
         setAvailableVehicles(data.profile.availableVehicles || ['Car', 'Bike', 'Bus', 'Train', 'Walking']);
+<<<<<<< HEAD
+=======
+        syncMlData(currentUser.id, data.trips, data.bills).catch(() => undefined);
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
         await refreshLeaderboard(currentUser.id);
       } catch (error) {
         console.error('Failed to load user data:', error);
@@ -255,6 +347,17 @@ function App() {
     setUserProfile(prev => ({ ...prev, points: prev.points + 10 }));
     if (currentUser) {
       cloud.insertTrip(currentUser.id, trip).catch((error) => console.error('Failed to save trip:', error));
+<<<<<<< HEAD
+=======
+      mlService
+        .addTrip(currentUser.id, trip)
+        .then(() => {
+          const storedCount = readMlCount(getMlTripCountKey(currentUser.id));
+          const storedBillCount = readMlCount(getMlBillCountKey(currentUser.id));
+          updateMlCounts(currentUser.id, Math.max(storedCount + 1, trips.length + 1), storedBillCount);
+        })
+        .catch((error) => console.warn('Failed to sync trip to ML backend:', error));
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
       const nextPoints = userProfile.points + 10;
       cloud.saveProfile(currentUser.id, { points: nextPoints }).catch((error) => console.error('Failed to save points:', error));
       refreshLeaderboard(currentUser.id).catch(() => undefined);
@@ -288,6 +391,17 @@ function App() {
     setUserProfile(prev => ({ ...prev, points: prev.points + 20 }));
     if (currentUser) {
       cloud.insertBill(currentUser.id, newBill).catch((error) => console.error('Failed to save bill:', error));
+<<<<<<< HEAD
+=======
+      mlService
+        .addBill(currentUser.id, newBill)
+        .then(() => {
+          const storedBillCount = readMlCount(getMlBillCountKey(currentUser.id));
+          const storedTripCount = readMlCount(getMlTripCountKey(currentUser.id));
+          updateMlCounts(currentUser.id, storedTripCount, Math.max(storedBillCount + 1, bills.length + 1));
+        })
+        .catch((error) => console.warn('Failed to sync bill to ML backend:', error));
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
       const nextPoints = userProfile.points + 20;
       cloud.saveProfile(currentUser.id, { points: nextPoints }).catch((error) => console.error('Failed to save points:', error));
       refreshLeaderboard(currentUser.id).catch(() => undefined);
@@ -306,7 +420,48 @@ function App() {
     setActiveTab('ai');
     
     try {
+<<<<<<< HEAD
       const result = await getAIAnalytics(trips, bills);
+=======
+      let forecastOverride: number | undefined;
+      let dailyForecastOverride: { day: string; value: number }[] | undefined;
+      let clusterLabel: string | undefined;
+      let methodLabel: string | undefined;
+
+      if (currentUser) {
+        try {
+          await syncMlData(currentUser.id, trips, bills);
+          await mlService.train(currentUser.id);
+          const prediction = await mlService.predict(currentUser.id);
+          forecastOverride = prediction.forecast_7_day;
+          methodLabel = 'Backend ML (Regression)';
+          if (prediction.daily_forecast && prediction.daily_forecast.length === 7) {
+            dailyForecastOverride = prediction.daily_forecast.map((entry) => {
+              const date = new Date(entry.day);
+              const label = Number.isNaN(date.getTime())
+                ? entry.day
+                : date.toLocaleDateString(undefined, { weekday: 'short' });
+              return { day: label, value: entry.value };
+            });
+          }
+          try {
+            const clustering = await mlService.cluster();
+            clusterLabel = clustering.clusters.find((c) => c.user_id === currentUser.id)?.cluster_label;
+          } catch (error) {
+            console.warn('Clustering unavailable:', error);
+          }
+        } catch (error) {
+          console.warn('ML backend unavailable, falling back to local analytics:', error);
+        }
+      }
+
+      const result = await getAIAnalytics(trips, bills, {
+        forecast7Day: forecastOverride,
+        dailyForecast: dailyForecastOverride,
+        clusterLabel,
+        methodLabel
+      });
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
       setInsight(result);
       
       // Update streak
@@ -389,6 +544,26 @@ function App() {
     return <div className="min-h-screen bg-slate-50 dark:bg-slate-950" />;
   }
 
+<<<<<<< HEAD
+=======
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-6">
+        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-rose-100 dark:bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-4">
+            <i className="fa-solid fa-triangle-exclamation text-2xl"></i>
+          </div>
+          <h1 className="text-xl font-black text-slate-800 dark:text-white mb-2">Supabase Not Configured</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-300 leading-relaxed">
+            Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your `.env` file,
+            then restart the dev server.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+>>>>>>> 7d31e1e (Integrate backend ML and cleanup)
   if (!currentUser) {
     return <Auth onLogin={handleLogin} />;
   }
